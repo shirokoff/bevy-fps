@@ -2,6 +2,9 @@ use avian3d::prelude::{LinearVelocity, RayHits};
 use bevy::input::mouse::AccumulatedMouseMotion;
 use bevy::prelude::*;
 use bevy::window::{CursorGrabMode, CursorOptions, PrimaryWindow};
+use bevy_inspector_egui::bevy_egui::input::{
+    egui_wants_any_keyboard_input, egui_wants_any_pointer_input,
+};
 
 pub struct FpsControlsPlugin;
 
@@ -10,10 +13,11 @@ impl Plugin for FpsControlsPlugin {
         app.add_systems(Startup, setup_mouse).add_systems(
             Update,
             (
-                handle_movement,
+                handle_movement.run_if(not(egui_wants_any_keyboard_input)),
                 handle_mouse_look,
                 handle_escape,
                 handle_jump,
+                handle_mouse_click.run_if(not(egui_wants_any_pointer_input)),
             ),
         );
     }
@@ -46,11 +50,29 @@ fn handle_escape(
     }
 }
 
+fn handle_mouse_click(
+    mouse: Res<ButtonInput<MouseButton>>,
+    mut cursor_options: Query<&mut CursorOptions, With<PrimaryWindow>>,
+) {
+    if mouse.just_pressed(MouseButton::Left) {
+        if let Ok(mut cursor) = cursor_options.single_mut() {
+            cursor.grab_mode = CursorGrabMode::Locked;
+            cursor.visible = false;
+        }
+    }
+}
+
 fn handle_movement(
     keyboard_input: Res<ButtonInput<KeyCode>>,
     mut player_query: Query<(&Transform, &mut LinearVelocity), With<Player>>,
     camera_query: Query<&Transform, (With<FpsCamera>, Without<Player>)>,
+    cursor_options: Query<&CursorOptions, With<PrimaryWindow>>,
 ) {
+    if let Ok(cursor) = cursor_options.single() {
+        if cursor.grab_mode == CursorGrabMode::None {
+            return;
+        }
+    }
     let camera_transform = camera_query.single().unwrap();
     let fwd = camera_transform.forward();
     let right = camera_transform.right();
@@ -83,7 +105,13 @@ fn handle_movement(
 fn handle_mouse_look(
     accumulated_mouse_motion: Res<AccumulatedMouseMotion>,
     mut query: Query<(&mut Transform, &FpsCamera)>,
+    cursor_options: Query<&CursorOptions, With<PrimaryWindow>>,
 ) {
+    if let Ok(cursor) = cursor_options.single() {
+        if cursor.grab_mode == CursorGrabMode::None {
+            return;
+        }
+    }
     let delta = accumulated_mouse_motion.delta;
 
     for (mut transform, camera) in query.iter_mut() {

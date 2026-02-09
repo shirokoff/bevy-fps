@@ -4,7 +4,7 @@ use bevy::{
     text::FontSmoothing,
 };
 
-// use bevy_inspector_egui::{bevy_egui::EguiPlugin, quick::WorldInspectorPlugin};
+use bevy_inspector_egui::{bevy_egui::EguiPlugin, quick::WorldInspectorPlugin};
 
 use avian3d::prelude::*;
 
@@ -26,8 +26,8 @@ fn main() {
             DefaultPlugins,
             PhysicsPlugins::default(),
             // PhysicsDebugPlugin,
-            // EguiPlugin::default(),
-            // WorldInspectorPlugin::new(),
+            EguiPlugin::default(),
+            WorldInspectorPlugin::new(),
             FpsOverlayPlugin {
                 config: FpsOverlayConfig {
                     text_config: TextFont {
